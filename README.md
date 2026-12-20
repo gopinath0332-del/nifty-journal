@@ -39,10 +39,20 @@ npm test
 npm run build
 ```
 
-`dist/` is a static site and works from any folder or host. Add its address in Firebase under Authentication > Settings > Authorized domains.
+## Deploy to GitHub Pages
+
+Every push to `main` runs the tests, builds the site and publishes it (`.github/workflows/deploy.yml`). Set it up once, before the first push of the workflow:
+
+1. **Firestore rules**: allow only your own account. The page is public, so the rules are what protect your trades.
+2. **Repo secrets**: add the `FIREBASE_*` settings from `.env` (`gh secret set -f .env` adds them all).
+3. **Pages**: in the repo, Settings > Pages > Source: GitHub Actions.
+4. **Sign-in**: in Firebase, Authentication > Settings > Authorized domains, add `<your-user>.github.io`.
+
+To publish again without a push, use Actions > Deploy to GitHub Pages > Run workflow.
 
 ## Good to know
 
+- The Firebase web settings are visible in the published page. That is normal; they identify the project and do not grant access.
 - Saving overwrites the trade in Firestore. There is no undo or history.
 - A trade opened today and not yet closed cannot be edited, because the engine may still be managing it.
 - Drawdown % assumes ₹1,00,000 starting capital (`STARTING_CAPITAL` in `src/utils/calculations.js`).
