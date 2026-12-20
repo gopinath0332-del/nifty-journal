@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { changes, toForm, totals, validate } from '../src/utils/tradeForm.js'
+
+const charges = { brokerage: 40, stt: 20.01, exchange_turnover_fee: 10.01, gst: 9.01, stamp_duty: 1, sebi_turnover_fee: 0.02, total: 80.04, buy_charges: 30 }
+const closed = {
+  entry_time: '2031-01-06T09:30:05.123+05:30', entry_price: 200, lot_size: 50, exit_time: '2031-01-06T11:00:09.5+05:30',
+  exit_price: 220, exit_reason: 'ST Flip Exit', gross_pnl: 1000, pnl: 919.96, status: 'CLOSED', charges,
+}
+const open = { entry_time: '2031-01-07T09:30:00+05:30', entry_price: 200, lot_size: 50, exit_time: null, exit_price: null, exit_reason: null, pnl: null, status: 'OPEN' }
+
+test('saving an untouched trade changes nothing, even when the lines miss the total by a paisa', () => {
+  const form = toForm(closed)
+  assert.equal(totals(form, closed).net, 919.96)
+  assert.deepEqual(changes(form, closed), {})
+})
+
+test('editing the exit price rewrites only the price and P&L', () => {
+  const form = { ...toForm(closed), exit_price: 230 }
+  assert.deepEqual(changes(form, closed), { exit_price: 230, gross_pnl: 1500, pnl: 1419.96 })
+})
+
+test('editing a charge recalculates the total and marks it manual', () => {
+  const form = toForm(closed)
+  form.charges.stt = 25
+  const update = changes(form, closed)
+  assert.equal(update.charges.total, 85.04)
+  assert.equal(update.charges.source, 'manual')
+  assert.equal('buy_charges' in update.charges, false)
+  assert.equal(update.pnl, 914.96)
+})
+
+test('adding a missing exit closes the trade', () => {
+  const form = toForm(open)
+  assert.equal(form.exit_time, '2031-01-07T15:20')
+  assert.equal(validate(form).field, 'exit_price')
+  form.exit_price = 0
+  assert.equal(validate(form).field, 'brokerage')
+  for (const key of Object.keys(form.charges)) form.charges[key] = 10
+  assert.equal(validate(form), null)
+  const update = changes(form, open)
+  assert.deepEqual([update.status, update.exit_time, update.gross_pnl, update.pnl], ['CLOSED', '2031-01-07T15:20:00+05:30', -10000, -10060])
+})
+
+test('bad values are rejected at the right field', () => {
+  const bad = (edit) => validate({ ...toForm(closed), ...edit })?.field
+  assert.equal(bad({ entry_time: '' }), 'entry_time')
+  assert.equal(bad({ entry_price: 0 }), 'entry_price')
+  assert.equal(bad({ lot_size: 1.5 }), 'lot_size')
+  assert.equal(bad({ exit_time: '2031-01-06T09:00' }), 'exit_time')
+  assert.equal(bad({ exit_price: -1 }), 'exit_price')
+  assert.equal(validate(toForm(closed)), null)
+})
