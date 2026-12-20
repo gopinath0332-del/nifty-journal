@@ -61,7 +61,7 @@ async function saveNote() {
       <div class="title">
         <div>
           <h1>Nifty {{ trade.strike }} <OptionTag :type="trade.option_type" /></h1>
-          <p class="dim">{{ dayMonth(trade.entry_time) }} {{ tradeYear(trade) }}, {{ expiryText(trade.symbol) }}. {{ trade.live_trade ? 'Live' : 'Paper' }} trade, {{ trade.lot_size }} qty.</p>
+          <p class="dim">{{ dayMonth(trade.entry_time) }} {{ tradeYear(trade) }}{{ trade.symbol ? `, ${expiryText(trade.symbol)}` : '' }}. {{ trade.live_trade ? 'Live' : 'Paper' }} trade, {{ trade.lot_size }} qty.{{ trade.source === 'manual' ? ' Added by hand.' : '' }}</p>
         </div>
         <RouterLink v-if="isClosed(trade)" class="ghost" :to="{ name: 'edit', params: { id } }">Edit trade</RouterLink>
       </div>

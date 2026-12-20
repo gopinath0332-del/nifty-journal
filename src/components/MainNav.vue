@@ -8,7 +8,7 @@ const links = [
   ['trades', 'Trades', 'M4 6h16M4 12h16M4 18h10'],
   ['analysis', 'Analysis', 'M5 20V10M12 20V4M19 20v-7'],
 ]
-const isCurrent = (name) => route.name === name || (name === 'trades' && ['trade', 'edit'].includes(route.name))
+const isCurrent = (name) => route.name === name || (name === 'trades' && ['trade', 'edit', 'new'].includes(route.name))
 </script>
 
 <template>

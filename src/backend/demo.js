@@ -43,10 +43,19 @@ export const watchUser = (onUser) => { setUser = onUser; onUser(user); return ()
 export const signIn = async () => setUser(user)
 export const signOut = async () => setUser(null)
 export const watchTrades = (onTrades) => { notify = () => onTrades(trades); notify(); return () => { notify = () => {} } }
-export async function updateTrade(id, fields) {
+async function pretendToSave() {
   await new Promise((resolve) => setTimeout(resolve, 400))
   const code = new URLSearchParams(location.search).get('fail')
   if (code) throw Object.assign(new Error(code), { code })
+}
+export async function createTrade(trade) {
+  await pretendToSave()
+  if (trades.some((t) => t.id === trade.trade_id)) throw Object.assign(new Error('exists'), { code: 'already-exists' })
+  trades = [...trades, { id: trade.trade_id, data: trade }]
+  notify()
+}
+export async function updateTrade(id, fields) {
+  await pretendToSave()
   trades = trades.map((t) => (t.id === id ? { id, data: { ...t.data, ...fields } } : t))
   notify()
 }

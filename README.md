@@ -4,7 +4,7 @@ A private journal for Nifty options trades. It reads the trades that nifty-strik
 
 - **Overview**: net P&L, its curve, and a month-by-month table
 - **Calendar**: P&L per day; click a day to open its trade
-- **Trades**: the list, with filters; each trade can be edited and have a note
+- **Trades**: the list, with filters; each trade can be edited and have a note, and a trade the engine missed can be added by hand
 - **Analysis**: monthly curve, drawdown, Sharpe, streaks, strategies, charges and slippage
 
 The year at the top applies to every page.
@@ -54,6 +54,7 @@ To publish again without a push, use Actions > Deploy to GitHub Pages > Run work
 
 - The Firebase web settings are visible in the published page. That is normal; they identify the project and do not grant access.
 - Saving overwrites the trade in Firestore. There is no undo or history.
+- nifty-strike-engine reads closed trades back for its position-size advice, so a trade you add counts there too.
 - A trade opened today and not yet closed cannot be edited, because the engine may still be managing it.
 - Drawdown % assumes ₹1,00,000 starting capital (`STARTING_CAPITAL` in `src/utils/calculations.js`).
 - Slippage is an estimate of 1 point per trade unless the engine saved the quoted prices.

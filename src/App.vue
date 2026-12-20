@@ -51,7 +51,7 @@ function pickYear(event) {
         <MainNav v-if="!phone" />
         <label class="yr">
           <span class="dim">Year</span>
-          <select aria-label="Year" :value="journal.year" :disabled="route.name === 'edit'" @change="pickYear">
+          <select aria-label="Year" :value="journal.year" :disabled="['edit', 'new'].includes(route.name)" @change="pickYear">
             <option v-for="y in journal.years" :key="y">{{ y }}</option>
           </select>
         </label>

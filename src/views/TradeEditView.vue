@@ -4,55 +4,59 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import OptionTag from '../components/OptionTag.vue'
 import PnlSum from '../components/PnlSum.vue'
 import { CHARGES, isRunning, tradeYear } from '../utils/calculations.js'
-import { contract, dayMonth, rs } from '../utils/formatters.js'
-import { changes, toForm, totals, validate } from '../utils/tradeForm.js'
-import { useJournal } from '../stores/journal.js'
+import { clock, contract, dayMonth, rs } from '../utils/formatters.js'
+import { blankForm, changes, newTrade, sameContract, toForm, totals, validate, validateNew } from '../utils/tradeForm.js'
+import { istNow, useJournal } from '../stores/journal.js'
 
-const props = defineProps({ id: { type: String, required: true } })
+const props = defineProps({ id: { type: String, default: '' } }) // no id: add a new trade
 const journal = useJournal()
 const router = useRouter()
 
 // The trade as it was when the form opened. Live updates must not move values while you type.
-const trade = journal.trades.find((t) => t.id === props.id)
-const editable = trade && !isRunning(trade)
-if (trade) journal.year = tradeYear(trade)
+const adding = !props.id
+const trade = adding ? {} : journal.trades.find((t) => t.id === props.id)
+const editable = adding || (trade && !isRunning(trade))
+if (trade && !adding) journal.year = tradeYear(trade)
 
-const form = reactive(editable ? toForm(trade) : { charges: {} })
+const form = reactive(adding ? blankForm(journal.trades.at(-1)) : editable ? toForm(trade) : { charges: {} })
 const untouched = JSON.stringify(form)
 const problem = ref(null)
 const saving = ref(false)
 const formElement = ref()
-const preview = computed(() => (form.exit_price === '' ? null : totals(form, trade)))
+const preview = computed(() => ([form.entry_price, form.exit_price, form.lot_size].includes('') ? null : totals(form, trade)))
 const reasons = computed(() => [...new Set(journal.trades.map((t) => t.exit_reason).filter(Boolean))])
+const strategies = computed(() => [...new Set(journal.trades.map((t) => t.strategy_name).filter(Boolean))])
+const repeats = computed(() => (adding ? sameContract(form, journal.trades) : []))
 const invalid = (field) => (problem.value?.field === field ? true : null)
-const back = { name: 'trade', params: { id: props.id } }
+const back = adding ? { name: 'trades' } : { name: 'trade', params: { id: props.id } }
 
 let saved = false
 onBeforeRouteLeave(() => saved || JSON.stringify(form) === untouched || window.confirm('Leave without saving your changes?'))
 
 async function save() {
-  problem.value = validate(form)
+  problem.value = adding ? validateNew(form, istNow()) : validate(form)
   if (problem.value) {
     await nextTick()
-    formElement.value.elements[problem.value.field].focus()
+    formElement.value.elements.namedItem(problem.value.field).focus()
     return
   }
-  const fields = changes(form, trade)
+  const fields = adding ? newTrade(form) : changes(form, trade)
   if (Object.keys(fields).length) {
     saving.value = true
     try {
-      await journal.save(props.id, fields, trade.updated_at ?? null)
+      await (adding ? journal.add(fields) : journal.save(props.id, fields, trade.updated_at ?? null))
     } catch (e) {
       problem.value = { message: `Not saved. ${e.message}` }
       return
     } finally {
       saving.value = false
     }
-    journal.showToast(`${dayMonth(form.entry_time)}, ${contract(trade)} saved. Net P&L ${rs(preview.value.net, 2, true).replace('₹', '\u2060₹')}`) // \u2060 keeps the sign and amount on one line
+    journal.showToast(`${dayMonth(form.entry_time)}, ${contract(adding ? form : trade)} ${adding ? 'added' : 'saved'}. Net P&L ${rs(preview.value.net, 2, true).replace('₹', '\u2060₹')}`) // \u2060 keeps the sign and amount on one line
   } else {
     journal.showToast('Nothing to save, no values changed')
   }
   saved = true
+  if (adding) journal.year = form.entry_time.slice(0, 4) // so the list shows the trade just added
   router.replace(back)
 }
 </script>
@@ -65,11 +69,31 @@ async function save() {
       <RouterLink class="btn" :to="trade ? back : { name: 'trades' }">{{ trade ? 'Back to the trade' : 'All trades' }}</RouterLink>
     </section>
 
-    <form v-else ref="formElement" class="form" novalidate @submit.prevent="save">
+    <form v-else ref="formElement" class="form" novalidate @input="problem = null" @submit.prevent="save">
       <div>
-        <h1>Edit {{ trade.strike }} <OptionTag :type="trade.option_type" /></h1>
-        <p class="dim">The contract and entry conditions stay as the engine recorded them.</p>
+        <template v-if="adding">
+          <h1>Add a trade</h1>
+          <p class="dim">For a closed trade the engine did not record. Take the details from your contract note.</p>
+        </template>
+        <template v-else>
+          <h1>Edit {{ trade.strike }} <OptionTag :type="trade.option_type" /></h1>
+          <p class="dim">The contract and entry conditions stay as {{ trade.source === 'manual' ? 'you added them' : 'the engine recorded them' }}.</p>
+        </template>
       </div>
+      <fieldset v-if="adding" :disabled="saving">
+        <legend>Contract</legend>
+        <label>Strike<input v-model="form.strike" name="strike" type="number" step="50" min="0" inputmode="numeric" :aria-invalid="invalid('strike')" /></label>
+        <label>Option type
+          <select v-model="form.option_type" name="option_type" :aria-invalid="invalid('option_type')">
+            <option value="" disabled>Choose</option><option value="CE">CE (call)</option><option value="PE">PE (put)</option>
+          </select>
+        </label>
+        <label>Account
+          <select v-model="form.live_trade" name="live_trade"><option :value="true">Live</option><option :value="false">Paper</option></select>
+        </label>
+        <label style="grid-column: 1 / -1">Strategy<input v-model="form.strategy_name" name="strategy_name" list="strategies" :aria-invalid="invalid('strategy_name')" /></label>
+        <datalist id="strategies"><option v-for="s in strategies" :key="s" :value="s" /></datalist>
+      </fieldset>
       <fieldset :disabled="saving">
         <legend>Entry</legend>
         <label>Time (IST)<input v-model="form.entry_time" name="entry_time" type="datetime-local" :aria-invalid="invalid('entry_time')" /></label>
@@ -90,11 +114,20 @@ async function save() {
       </fieldset>
       <div aria-live="polite">
         <PnlSum v-if="preview" v-bind="preview" />
-        <p v-else class="dim">Enter the exit premium to see the P&amp;L.</p>
+        <p v-else class="dim">Enter the premiums and quantity to see the P&amp;L.</p>
+      </div>
+      <div v-if="repeats.length" class="alert" role="status">
+        <p>
+          <b>You already have this contract on this day.</b>
+          <template v-for="t in repeats" :key="t.id">
+            {{ ' ' }}<RouterLink style="text-decoration: underline" :to="{ name: 'trade', params: { id: t.id } }">{{ contract(t) }} at {{ clock(t.entry_time) }}{{ t.pnl == null ? ', no exit recorded' : '' }}</RouterLink>.
+          </template>
+          Add a new trade only if this is a separate one.
+        </p>
       </div>
       <p class="err" role="alert">{{ problem?.message }}</p>
       <div class="acts">
-        <button class="btn" :disabled="saving">{{ saving ? 'Saving…' : 'Save changes' }}</button>
+        <button class="btn" :disabled="saving">{{ saving ? 'Saving…' : adding ? 'Add trade' : 'Save changes' }}</button>
         <RouterLink class="ghost" :to="back">Cancel</RouterLink>
       </div>
     </form>

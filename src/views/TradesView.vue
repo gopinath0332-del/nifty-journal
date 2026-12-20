@@ -33,6 +33,7 @@ const closed = computed(() => trades.value.filter(isClosed))
     <div class="bar" style="margin: 0">
       <h1>Trades {{ day ? dayMonth(day) : '' }} {{ journal.year }}</h1>
       <button v-if="day" class="ghost" @click="router.replace({ query: { ...route.query, day: undefined } })">Show all days</button>
+      <RouterLink class="btn" :to="{ name: 'new' }">Add trade</RouterLink>
       <div v-for="filter in FILTERS" :key="filter.key" class="seg" role="group" :aria-label="filter.label">
         <button v-for="option in Object.keys(filter.options)" :key="option" :aria-pressed="picked(filter) === option" @click="pick(filter, option)">{{ option }}</button>
       </div>

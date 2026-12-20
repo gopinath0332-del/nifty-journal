@@ -31,6 +31,14 @@ export const watchTrades = (onTrades, onError) =>
     onError,
   )
 
+/** Fails instead of overwriting when the trade already exists. */
+export const createTrade = (trade) =>
+  runTransaction(db, async (tx) => {
+    const ref = doc(db, COLLECTION, trade.trade_id)
+    if ((await tx.get(ref)).exists()) throw Object.assign(new Error('exists'), { code: 'already-exists' })
+    tx.set(ref, trade)
+  })
+
 /**
  * Resolves only after Firestore has stored the change. A transaction fails when offline, where
  * updateDoc would wait forever. With `loadedVersion`, it refuses to overwrite a newer version.

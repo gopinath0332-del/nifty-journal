@@ -12,6 +12,7 @@ export default createRouter({
     { path: '/', name: 'overview', component: OverviewView },
     { path: '/calendar', name: 'calendar', component: CalendarView },
     { path: '/trades', name: 'trades', component: TradesView },
+    { path: '/trades/new', name: 'new', component: TradeEditView },
     { path: '/trades/:id', name: 'trade', component: TradeView, props: true },
     { path: '/trades/:id/edit', name: 'edit', component: TradeEditView, props: true },
     { path: '/analysis', name: 'analysis', component: AnalysisView },

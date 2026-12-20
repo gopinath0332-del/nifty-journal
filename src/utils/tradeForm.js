@@ -15,6 +15,16 @@ export function toForm(trade) {
   }
 }
 
+/** A blank form. Strategy and quantity start from the latest trade, as they rarely change. */
+export const blankForm = (latest) => ({
+  option_type: '',
+  strike: '',
+  strategy_name: latest?.strategy_name ?? '',
+  live_trade: true,
+  ...toForm({ entry_time: '', lot_size: latest?.lot_size }),
+  exit_time: '',
+})
+
 const sameCharges = (form, trade) =>
   !!trade.charges && CHARGE_KEYS.every((key) => form.charges[key] === (trade.charges[key] ?? ''))
 
@@ -46,6 +56,37 @@ export function validate(form) {
   }
   return null
 }
+
+/** `now` is the current IST time as ISO text. */
+export function validateNew(form, now) {
+  const bad = (field, message) => ({ field, message })
+  if (!(form.strike > 0 && Number.isInteger(form.strike))) return bad('strike', 'Enter the strike as a whole number above 0.')
+  if (!form.option_type) return bad('option_type', 'Choose CE or PE.')
+  if (!form.strategy_name.trim()) return bad('strategy_name', 'Enter the strategy.')
+  return validate(form) ?? (form.exit_time > now.slice(0, 16) ? bad('exit_time', 'The exit cannot be in the future.') : null)
+}
+
+/** A full closed trade in the engine's format. The same trade always gets the same id, so it cannot be added twice. */
+export const newTrade = (form) => ({
+  trade_id: `MANUAL_${form.entry_time.replace(/[-:]/g, '').replace('T', '_')}_${form.strike}${form.option_type}`,
+  strategy_name: form.strategy_name.trim(),
+  symbol: null,
+  option_type: form.option_type,
+  strike: form.strike,
+  spot_price: null,
+  live_trade: form.live_trade,
+  indicators_at_entry: null,
+  greeks_at_entry: null,
+  entry_expected_price: null,
+  exit_expected_price: null,
+  exit_reason: null,
+  source: 'manual',
+  ...changes(form, {}),
+})
+
+/** Trades already saved for the same day and contract, which the new one may repeat. */
+export const sameContract = (form, trades) =>
+  trades.filter((t) => tradeDate(t) === form.entry_time.slice(0, 10) && t.strike === form.strike && t.option_type === form.option_type)
 
 /** Only the fields that differ from the stored trade. Empty when nothing changed. */
 export function changes(form, trade) {

@@ -6,13 +6,14 @@ import { isClosed, isRunning, istToday, normalizeTrade, startingEquity, tradeYea
 const MESSAGES = {
   'permission-denied': 'Firestore refused access for this Google account. Check the security rules or sign in with another account.',
   'not-found': 'This trade no longer exists in Firestore.',
+  'already-exists': 'This trade is already in your journal, with the same entry time and contract.',
   stale: 'This trade changed in Firestore after you opened it. Copy anything you need, then go back and open it again.',
   unavailable: 'Could not reach Firestore. Check your connection and try again.',
 }
 const explain = (error) => MESSAGES[error.code] ?? `Something went wrong (${error.code ?? error.message}). Try again.`
 
 // Matches the engine's timestamps: ISO text in IST.
-const istNow = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().replace('Z', '+05:30')
+export const istNow = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().replace('Z', '+05:30')
 
 export const useJournal = defineStore('journal', () => {
   const user = ref() // undefined while checking, null when signed out
@@ -73,11 +74,21 @@ export const useJournal = defineStore('journal', () => {
     }
   }
 
+  /** Same as save, for a trade the engine never recorded. */
+  async function add(trade) {
+    const now = istNow()
+    try {
+      await backend.createTrade({ ...trade, created_at: now, updated_at: now })
+    } catch (e) {
+      throw new Error(explain(e), { cause: e })
+    }
+  }
+
   function showToast(message) {
     clearTimeout(toastTimer)
     toast.value = message
     toastTimer = setTimeout(() => { toast.value = '' }, 6000)
   }
 
-  return { user, trades, error, years, year, yearTrades, closed, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, showToast }
+  return { user, trades, error, years, year, yearTrades, closed, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, add, showToast }
 })
