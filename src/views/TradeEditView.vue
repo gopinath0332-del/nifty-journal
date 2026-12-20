@@ -82,35 +82,36 @@ async function save() {
       </div>
       <fieldset v-if="adding" :disabled="saving">
         <legend>Contract</legend>
-        <label>Strike<input v-model="form.strike" name="strike" type="number" step="50" min="0" inputmode="numeric" :aria-invalid="invalid('strike')" /></label>
+        <label>Strike<input v-model="form.strike" name="strike" type="number" step="50" min="0" inputmode="numeric" :aria-invalid="invalid('strike')" /><span v-if="invalid('strike')" class="err" role="alert">{{ problem.message }}</span></label>
         <label>Option type
           <select v-model="form.option_type" name="option_type" :aria-invalid="invalid('option_type')">
             <option value="" disabled>Choose</option><option value="CE">CE (call)</option><option value="PE">PE (put)</option>
           </select>
+          <span v-if="invalid('option_type')" class="err" role="alert">{{ problem.message }}</span>
         </label>
         <label>Account
           <select v-model="form.live_trade" name="live_trade"><option :value="true">Live</option><option :value="false">Paper</option></select>
         </label>
-        <label style="grid-column: 1 / -1">Strategy<input v-model="form.strategy_name" name="strategy_name" list="strategies" :aria-invalid="invalid('strategy_name')" /></label>
+        <label style="grid-column: 1 / -1">Strategy<input v-model="form.strategy_name" name="strategy_name" list="strategies" :aria-invalid="invalid('strategy_name')" /><span v-if="invalid('strategy_name')" class="err" role="alert">{{ problem.message }}</span></label>
         <datalist id="strategies"><option v-for="s in strategies" :key="s" :value="s" /></datalist>
       </fieldset>
       <fieldset :disabled="saving">
         <legend>Entry</legend>
-        <label>Time (IST)<input v-model="form.entry_time" name="entry_time" type="datetime-local" :aria-invalid="invalid('entry_time')" /></label>
-        <label>Premium<input v-model="form.entry_price" name="entry_price" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid('entry_price')" /></label>
-        <label>Quantity<input v-model="form.lot_size" name="lot_size" type="number" step="1" min="1" inputmode="numeric" :aria-invalid="invalid('lot_size')" /></label>
+        <label>Time (IST)<input v-model="form.entry_time" name="entry_time" type="datetime-local" :aria-invalid="invalid('entry_time')" /><span v-if="invalid('entry_time')" class="err" role="alert">{{ problem.message }}</span></label>
+        <label>Premium<input v-model="form.entry_price" name="entry_price" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid('entry_price')" /><span v-if="invalid('entry_price')" class="err" role="alert">{{ problem.message }}</span></label>
+        <label>Quantity<input v-model="form.lot_size" name="lot_size" type="number" step="1" min="1" inputmode="numeric" :aria-invalid="invalid('lot_size')" /><span v-if="invalid('lot_size')" class="err" role="alert">{{ problem.message }}</span></label>
       </fieldset>
       <fieldset :disabled="saving">
         <legend>Exit</legend>
-        <label>Time (IST)<input v-model="form.exit_time" name="exit_time" type="datetime-local" :aria-invalid="invalid('exit_time')" /></label>
-        <label>Premium<input v-model="form.exit_price" name="exit_price" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid('exit_price')" /></label>
+        <label>Time (IST)<input v-model="form.exit_time" name="exit_time" type="datetime-local" :aria-invalid="invalid('exit_time')" /><span v-if="invalid('exit_time')" class="err" role="alert">{{ problem.message }}</span></label>
+        <label>Premium<input v-model="form.exit_price" name="exit_price" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid('exit_price')" /><span v-if="invalid('exit_price')" class="err" role="alert">{{ problem.message }}</span></label>
         <label>Reason<input v-model="form.exit_reason" name="exit_reason" list="reasons" /></label>
         <datalist id="reasons"><option v-for="r in reasons" :key="r" :value="r" /></datalist>
       </fieldset>
       <fieldset :disabled="saving">
         <legend>Charges</legend>
         <p class="dim sm" style="grid-column: 1 / -1">Only brokerage is required. Leave the others blank if you don't have them.</p>
-        <label v-for="[key, label] in CHARGES" :key="key">{{ label }}<input v-model="form.charges[key]" :name="key" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid(key)" /></label>
+        <label v-for="[key, label] in CHARGES" :key="key">{{ label }}<input v-model="form.charges[key]" :name="key" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid(key)" /><span v-if="invalid(key)" class="err" role="alert">{{ problem.message }}</span></label>
       </fieldset>
       <div aria-live="polite">
         <PnlSum v-if="preview" v-bind="preview" />
@@ -125,7 +126,7 @@ async function save() {
           Add a new trade only if this is a separate one.
         </p>
       </div>
-      <p class="err" role="alert">{{ problem?.message }}</p>
+      <p class="err" role="alert">{{ problem?.field ? '' : problem?.message }}</p>
       <div class="acts">
         <button class="btn" :disabled="saving">{{ saving ? 'Saving…' : adding ? 'Add trade' : 'Save changes' }}</button>
         <RouterLink class="ghost" :to="back">Cancel</RouterLink>
