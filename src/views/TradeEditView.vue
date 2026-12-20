@@ -85,6 +85,7 @@ async function save() {
       </fieldset>
       <fieldset :disabled="saving">
         <legend>Charges</legend>
+        <p class="dim sm" style="grid-column: 1 / -1">Only brokerage is required. Leave the others blank if you don't have them.</p>
         <label v-for="[key, label] in CHARGES" :key="key">{{ label }}<input v-model="form.charges[key]" :name="key" type="number" step="any" min="0" inputmode="decimal" :aria-invalid="invalid(key)" /></label>
       </fieldset>
       <div aria-live="polite">

@@ -40,7 +40,9 @@ export function validate(form) {
   if (form.exit_time < form.entry_time) return bad('exit_time', 'The exit cannot be before the entry.')
   if (form.exit_price === '' || !(form.exit_price >= 0)) return bad('exit_price', 'Enter the exit premium (0 if it expired worthless).')
   for (const [key, label] of CHARGES) {
-    if (form.charges[key] === '' || !(form.charges[key] >= 0)) return bad(key, `${label}: enter an amount, or 0 if there was none.`)
+    const amount = form.charges[key]
+    if (key === 'brokerage' && amount === '') return bad(key, 'Enter the brokerage, or 0 if there was none.')
+    if (amount !== '' && !(amount >= 0)) return bad(key, `${label} cannot be negative.`)
   }
   return null
 }
@@ -62,6 +64,10 @@ export function changes(form, trade) {
     status: 'CLOSED',
   }
   const changed = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== (trade[key] ?? null)))
-  if (!sameCharges(form, trade)) changed.charges = { ...form.charges, total: charges, source: 'manual' }
+  if (!sameCharges(form, trade)) {
+    // A blank charge is saved as null, meaning "not entered", so it is never mistaken for a real ₹0.
+    const entered = Object.fromEntries(CHARGE_KEYS.map((key) => [key, form.charges[key] === '' ? null : form.charges[key]]))
+    changed.charges = { ...entered, total: charges, source: 'manual' }
+  }
   return changed
 }

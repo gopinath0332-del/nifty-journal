@@ -36,10 +36,21 @@ test('adding a missing exit closes the trade', () => {
   assert.equal(validate(form).field, 'exit_price')
   form.exit_price = 0
   assert.equal(validate(form).field, 'brokerage')
-  for (const key of Object.keys(form.charges)) form.charges[key] = 10
+  form.charges.brokerage = 60
   assert.equal(validate(form), null)
   const update = changes(form, open)
   assert.deepEqual([update.status, update.exit_time, update.gross_pnl, update.pnl], ['CLOSED', '2031-01-07T15:20:00+05:30', -10000, -10060])
+})
+
+test('only brokerage is required, and blank charges are saved as not entered', () => {
+  const form = { ...toForm(open), exit_price: 210 }
+  form.charges.brokerage = 97
+  assert.equal(validate(form), null)
+  const { charges: saved, pnl } = changes(form, open)
+  assert.deepEqual([saved.brokerage, saved.stt, saved.gst, saved.total, pnl], [97, null, null, 97, 403])
+  assert.deepEqual(changes(toForm({ ...open, ...changes(form, open) }), { ...open, ...changes(form, open) }), {})
+  form.charges.stt = -1
+  assert.equal(validate(form).field, 'stt')
 })
 
 test('bad values are rejected at the right field', () => {
