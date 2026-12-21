@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import * as backend from '@backend'
-import { isClosed, isRunning, istToday, normalizeTrade, startingEquity, tradeYear } from '../utils/calculations.js'
+import { isClosed, isRunning, istToday, normalizeTrade, startingEquity, strategyOf, tradeYear } from '../utils/calculations.js'
 
 const MESSAGES = {
   'permission-denied': 'Firestore refused access for this Google account. Check the security rules or sign in with another account.',
@@ -20,6 +20,7 @@ export const useJournal = defineStore('journal', () => {
   const trades = shallowRef(null) // null while loading, otherwise in entry order
   const error = ref('')
   const pickedYear = ref(null)
+  const pickedStrategy = ref(null) // null: all strategies
   const toast = ref('')
   let stopTrades, toastTimer
 
@@ -31,7 +32,14 @@ export const useJournal = defineStore('journal', () => {
     get: () => (years.value.includes(pickedYear.value) ? pickedYear.value : years.value[0]),
     set: (value) => { pickedYear.value = value },
   })
-  const yearTrades = computed(() => (trades.value ?? []).filter((t) => tradeYear(t) === year.value))
+  const allYearTrades = computed(() => (trades.value ?? []).filter((t) => tradeYear(t) === year.value))
+  // Only the year's strategies, so a pick never leads to an empty year.
+  const strategies = computed(() => [...new Set(allYearTrades.value.map(strategyOf))].sort())
+  const strategy = computed({
+    get: () => (strategies.value.includes(pickedStrategy.value) ? pickedStrategy.value : null),
+    set: (value) => { pickedStrategy.value = value || null },
+  })
+  const yearTrades = computed(() => allYearTrades.value.filter((t) => !strategy.value || strategyOf(t) === strategy.value))
   const closed = computed(() => yearTrades.value.filter(isClosed))
   const missingExits = computed(() => yearTrades.value.filter((t) => !isClosed(t) && !isRunning(t)))
   const startEquity = computed(() => startingEquity(trades.value ?? [], year.value))
@@ -90,5 +98,5 @@ export const useJournal = defineStore('journal', () => {
     toastTimer = setTimeout(() => { toast.value = '' }, 6000)
   }
 
-  return { user, trades, error, years, year, yearTrades, closed, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, add, showToast }
+  return { user, trades, error, years, year, strategies, strategy, yearTrades, closed, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, add, showToast }
 })

@@ -16,11 +16,11 @@ function make(date, i, move, more = {}) {
     data: {
       strategy_name: i % 4 ? 'DEMO_BREAKOUT' : 'DEMO_REVERSAL', symbol: `NIFTY${String(year).slice(2)}DEC${strike}${call ? 'CE' : 'PE'}`,
       option_type: call ? 'CE' : 'PE', strike, spot_price: strike + (call ? 62.4 : -71.15), lot_size: 65, live_trade: i % 6 !== 0,
-      entry_time: `${date}T09:${pad(20 + (i % 8) * 5)}:00+05:30`, entry_price: entry,
+      entry_time: `${date}T${pad(9 + (i % 2))}:${pad(20 + (i % 8) * 5)}:00+05:30`, entry_price: entry,
       exit_time: `${date}T${pad(11 + (i % 4))}:10:00+05:30`, exit_price: exit, exit_reason: i % 2 ? 'ST Flip Exit' : 'EOD 15:20 Watchdog Exit',
       status: 'CLOSED', gross_pnl: gross, pnl: Math.round((gross - charges.total) * 100) / 100, charges,
       indicators_at_entry: { rsi: call ? 74.2 : 25.6, bull_trend: call, bear_trend: !call, r1: strike + 130, s1: strike - 160, upper_bb: strike + 95, lower_bb: strike - 110 },
-      greeks_at_entry: { iv: 14.2, delta: call ? 0.64 : -0.64, time_to_expiry_days: 4.2 },
+      greeks_at_entry: { iv: 14.2, delta: call ? 0.64 : -0.64, time_to_expiry_days: i % 5 ? 4.2 : 0.25 },
       created_at: `${date}T09:30:00+05:30`, updated_at: `${date}T15:30:00+05:30`, ...more,
     },
   }

@@ -26,8 +26,8 @@ const onPhone = (e) => { phone.value = e.matches }
 phoneQuery.addEventListener('change', onPhone)
 onBeforeUnmount(() => phoneQuery.removeEventListener('change', onPhone))
 
-function pickYear(event) {
-  journal.year = event.target.value
+function pick(key, event) {
+  journal[key] = event.target.value
   router.push({ name: route.name === 'trade' ? 'trades' : route.name }) // drops a month or day picked in another year
 }
 </script>
@@ -47,12 +47,19 @@ function pickYear(event) {
 
     <template v-else>
       <header>
-        <span class="logo"><AppLogo />Nifty Journal</span>
+        <span class="logo"><AppLogo /><span class="name">Nifty Journal</span></span>
         <MainNav v-if="!phone" />
         <label class="yr">
           <span class="dim">Year</span>
-          <select aria-label="Year" :value="journal.year" :disabled="['edit', 'new'].includes(route.name)" @change="pickYear">
+          <select aria-label="Year" :value="journal.year" :disabled="['edit', 'new'].includes(route.name)" @change="pick('year', $event)">
             <option v-for="y in journal.years" :key="y">{{ y }}</option>
+          </select>
+        </label>
+        <label v-if="journal.strategies.length > 1" class="yr st">
+          <span class="dim">Strategy</span>
+          <select aria-label="Strategy" :value="journal.strategy ?? ''" :disabled="['edit', 'new'].includes(route.name)" @change="pick('strategy', $event)">
+            <option value="">All</option>
+            <option v-for="s in journal.strategies" :key="s">{{ s }}</option>
           </select>
         </label>
         <button class="theme" :aria-label="`Switch to ${otherTheme} theme`" :title="`Switch to ${otherTheme} theme`" @click="switchTheme">

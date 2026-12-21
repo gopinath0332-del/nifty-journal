@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import DivergingBar from '../components/DivergingBar.vue'
 import PnlChart from '../components/PnlChart.vue'
 import PnlText from '../components/PnlText.vue'
-import { chargeLines, exitKind, groupBy, performance, slippage, SLIPPAGE_POINTS, STARTING_CAPITAL, sum, summarize, tradeMonth } from '../utils/calculations.js'
-import { count, dayMonth, MONTHS, rs } from '../utils/formatters.js'
+import { chargeLines, entryHour, exitKind, groupBy, isExpiryDay, performance, slippage, SLIPPAGE_POINTS, STARTING_CAPITAL, strategyOf, sum, summarize, tradeMonth, weekdayOf } from '../utils/calculations.js'
+import { count, dayMonth, MONTHS, rs, WEEKDAYS } from '../utils/formatters.js'
 import { useJournal } from '../stores/journal.js'
 
 const journal = useJournal()
@@ -45,9 +45,18 @@ const exits = computed(() => groupBy(closed.value, exitKind).map(([name, list]) 
 const biggestExit = computed(() => Math.max(...exits.value.map((e) => Math.abs(e.net))))
 const strategies = computed(() => {
   const row = (name, list) => ({ name, ...summarize(list), drawdown: performance(list, journal.startEquity).drawdown })
-  const rows = groupBy(closed.value, (t) => t.strategy_name || 'Not recorded').map(([name, list]) => row(name, list)).sort((a, b) => b.net - a.net)
+  const rows = groupBy(closed.value, strategyOf).map(([name, list]) => row(name, list)).sort((a, b) => b.net - a.net)
   return rows.length > 1 ? [...rows, { ...row('All strategies', closed.value), isTotal: true }] : rows
 })
+
+// Rows in a fixed order: by weekday, by hour, expiry day first.
+const rowsBy = (keyOf, nameOf) => groupBy(closed.value, keyOf).sort(([a], [b]) => a - b).map(([key, list]) => ({ name: nameOf(key), ...summarize(list) }))
+const pad = (h) => String(h).padStart(2, '0')
+const timing = computed(() => [
+  ['By weekday', 'Day', rowsBy(weekdayOf, (d) => WEEKDAYS[d])],
+  ['By entry time', 'Entered', rowsBy(entryHour, (h) => `${pad(h)}:00 – ${pad(h + 1)}:00`)],
+  ['Expiry day against other days', 'Day', rowsBy((t) => ({ true: 0, false: 1, null: 2 })[isExpiryDay(t)], (k) => ['Expiry day', 'Other days', 'Not known'][k])],
+])
 
 const SHADES = [100, 78, 58, 42, 28, 16]
 const lines = computed(() => chargeLines(closed.value).map((line, i) => ({ ...line, shade: { '--k': `${SHADES[i]}%`, '--f': line.amount } })))
@@ -74,7 +83,7 @@ const slipRule = computed(() => ({
     </div>
 
     <main class="in">
-      <p class="dim" style="margin: 8px 0 -8px">Everything below covers all of {{ journal.year }}.</p>
+      <p class="dim" style="margin: 8px 0 -8px">Everything below covers all of {{ journal.year }}{{ journal.strategy ? `, ${journal.strategy} only` : '' }}.</p>
       <div class="two">
         <section>
           <h2>Best, worst and average</h2>
@@ -112,6 +121,17 @@ const slipRule = computed(() => ({
             <thead><tr><th>Exit</th><th class="r">Won</th><th></th><th class="r">Net P&amp;L</th></tr></thead>
             <tbody><tr v-for="e in exits" :key="e.name"><td>{{ e.name }}</td><td class="r num">{{ e.wins }} of {{ e.trades }}</td><td style="padding-left: 16px"><DivergingBar :value="e.net" :max="biggestExit" /></td><td class="r"><PnlText :value="e.net" /></td></tr></tbody>
           </table>
+        </section>
+      </div>
+
+      <div class="two">
+        <section v-for="[title, column, rows] in timing" :key="title" :style="title.startsWith('Expiry') && { gridColumn: '1 / -1' }">
+          <h2>{{ title }}</h2>
+          <table>
+            <thead><tr><th>{{ column }}</th><th class="r">Won</th><th class="r">Win rate</th><th class="r">Net P&amp;L</th></tr></thead>
+            <tbody><tr v-for="r in rows" :key="r.name"><td>{{ r.name }}</td><td class="r num">{{ r.wins }} of {{ r.trades }}</td><td class="r num">{{ r.winRate.toFixed(1) }}%</td><td class="r"><PnlText :value="r.net" /></td></tr></tbody>
+          </table>
+          <p v-if="title.startsWith('Expiry')" class="dim sm" style="margin-top: 12px">Weekly contracts show their expiry date. For monthly ones this uses the time to expiry the engine saved, so trades added by hand can be not known.</p>
         </section>
       </div>
 

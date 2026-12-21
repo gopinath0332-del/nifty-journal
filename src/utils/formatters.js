@@ -1,4 +1,7 @@
 // Money uses Indian grouping (₹1,05,475.50) with the sign before the symbol (-₹52,302).
+import { weeklyExpiry } from './calculations.js'
+
+export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export const inr = (value, decimals = 2) =>
@@ -35,10 +38,7 @@ export function heldFor(trade) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
 
-/** Weekly symbols carry the date (NIFTY31D0824000PE is 8 Dec); monthly ones do not. */
 export function expiryText(symbol) {
-  const m = /^NIFTY\d\d([1-9OND])(\d\d)\d{4,5}[CP]E$/.exec(symbol ?? '')
-  if (!m) return 'monthly expiry'
-  const month = { O: 9, N: 10, D: 11 }[m[1]] ?? m[1] - 1
-  return `expiry ${+m[2]} ${MONTHS[month].slice(0, 3)}`
+  const date = weeklyExpiry(symbol)
+  return date ? `expiry ${dayMonth(date)}` : 'monthly expiry'
 }

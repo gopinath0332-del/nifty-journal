@@ -18,6 +18,27 @@ export const tradeDate = (trade) => trade.entry_time.slice(0, 10)
 export const tradeYear = (trade) => trade.entry_time.slice(0, 4)
 export const tradeMonth = (trade) => +trade.entry_time.slice(5, 7) // 1 to 12
 export const isClosed = (trade) => trade.pnl != null
+export const strategyOf = (trade) => trade.strategy_name || 'Not recorded'
+export const entryHour = (trade) => +trade.entry_time.slice(11, 13)
+/** 0 is Monday, 6 is Sunday. */
+export const weekdayOf = (trade) => (new Date(tradeDate(trade)).getUTCDay() + 6) % 7
+
+/** Weekly symbols carry the expiry date (NIFTY31D0824000PE is 8 Dec 2031); monthly ones do not. */
+export function weeklyExpiry(symbol) {
+  const m = /^NIFTY(\d\d)([1-9OND])(\d\d)\d{4,5}[CP]E$/.exec(symbol ?? '')
+  if (!m) return null
+  const month = { O: 10, N: 11, D: 12 }[m[2]] ?? +m[2]
+  return `20${m[1]}-${String(month).padStart(2, '0')}-${m[3]}`
+}
+
+/** True on expiry day, false on other days, null when it cannot be told. */
+export function isExpiryDay(trade) {
+  const weekly = weeklyExpiry(trade.symbol)
+  if (weekly) return weekly === tradeDate(trade)
+  // shortcut: monthly symbols carry no day, so this trusts the engine's time to expiry; work out the last Tuesday if manual monthly trades become common.
+  const days = trade.greeks_at_entry?.time_to_expiry_days
+  return days == null ? null : days < 1
+}
 export const istToday = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 /** Open today: the engine may still be managing it. Open from an earlier day: its exit was never recorded. */
 export const isRunning = (trade, today = istToday()) => !isClosed(trade) && tradeDate(trade) >= today

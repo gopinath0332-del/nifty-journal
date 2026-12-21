@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  calendarWeeks, chargeLines, chargesOf, grossOf, hasOddEntryPrice, isRunning, istToday, normalizeTrade, performance,
+  calendarWeeks, chargeLines, chargesOf, entryHour, grossOf, hasOddEntryPrice, isExpiryDay, isRunning, strategyOf, weekdayOf, weeklyExpiry, istToday, normalizeTrade, performance,
   pnlPercent, slippage, startingEquity, summarize,
 } from '../src/utils/calculations.js'
 
@@ -92,4 +92,21 @@ test('calendar skips an all-weekend first week and shows weekends only when trad
 test('a document without any date is skipped', () => {
   assert.equal(normalizeTrade('x', {}), null)
   assert.equal(normalizeTrade('x', { created_at: '2031-01-06T09:30:00+05:30' }).entry_time, '2031-01-06T09:30:00+05:30')
+})
+
+test('entry hour, weekday and strategy', () => {
+  const t = trade('2031-01-06', 100, { entry_time: '2031-01-06T14:05:00+05:30' })
+  assert.deepEqual([entryHour(t), weekdayOf(t), weekdayOf(trade('2031-01-12', 0))], [14, 0, 6]) // a Monday, then a Sunday
+  assert.deepEqual([strategyOf({ strategy_name: 'V9' }), strategyOf({ strategy_name: '' })], ['V9', 'Not recorded'])
+})
+
+test('expiry day from weekly symbols, else from time to expiry', () => {
+  assert.equal(weeklyExpiry('NIFTY31D0824000PE'), '2031-12-08')
+  assert.equal(weeklyExpiry('NIFTY3130424000CE'), '2031-03-04')
+  assert.equal(weeklyExpiry('NIFTY31DEC24000PE'), null)
+  assert.equal(isExpiryDay(trade('2031-12-08', 0, { symbol: 'NIFTY31D0824000PE' })), true)
+  assert.equal(isExpiryDay(trade('2031-12-05', 0, { symbol: 'NIFTY31D0824000PE', greeks_at_entry: { time_to_expiry_days: 0.2 } })), false)
+  assert.equal(isExpiryDay(trade('2031-12-30', 0, { symbol: 'NIFTY31DEC24000PE', greeks_at_entry: { time_to_expiry_days: 0.25 } })), true)
+  assert.equal(isExpiryDay(trade('2031-12-29', 0, { symbol: 'NIFTY31DEC24000PE', greeks_at_entry: { time_to_expiry_days: 1.25 } })), false)
+  assert.equal(isExpiryDay(trade('2031-12-29', 0, { symbol: 'NIFTY31DEC24000PE' })), null)
 })
