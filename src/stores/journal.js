@@ -41,6 +41,7 @@ export const useJournal = defineStore('journal', () => {
   })
   const yearTrades = computed(() => allYearTrades.value.filter((t) => !strategy.value || strategyOf(t) === strategy.value))
   const closed = computed(() => yearTrades.value.filter(isClosed))
+  const running = computed(() => yearTrades.value.filter((t) => isRunning(t)))
   const missingExits = computed(() => yearTrades.value.filter((t) => !isClosed(t) && !isRunning(t)))
   const startEquity = computed(() => startingEquity(trades.value ?? [], year.value))
 
@@ -98,5 +99,5 @@ export const useJournal = defineStore('journal', () => {
     toastTimer = setTimeout(() => { toast.value = '' }, 6000)
   }
 
-  return { user, trades, error, years, year, strategies, strategy, yearTrades, closed, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, add, showToast }
+  return { user, trades, error, years, year, strategies, strategy, yearTrades, closed, running, missingExits, startEquity, toast, start, loadTrades, signIn, signOut: backend.signOut, save, add, showToast }
 })

@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue'
+import OptionTag from '../components/OptionTag.vue'
 import PnlChart from '../components/PnlChart.vue'
 import PnlText from '../components/PnlText.vue'
 import { groupBy, summarize, tradeMonth } from '../utils/calculations.js'
-import { count, MONTHS, rs } from '../utils/formatters.js'
+import { clock, count, MONTHS, rs } from '../utils/formatters.js'
 import { useJournal } from '../stores/journal.js'
 
 const journal = useJournal()
@@ -21,11 +22,21 @@ const missing = computed(() => journal.missingExits.length)
     <h1 :class="{ hidden: journal.yearTrades.length }">{{ journal.yearTrades.length ? `Overview ${journal.year}` : 'No trades yet' }}</h1>
     <p v-if="!journal.yearTrades.length" class="dim">Trades appear here as soon as the engine records one.</p>
     <template v-else>
-      <div class="tot">
-        <span>Net P&amp;L {{ journal.year }}</span>
-        <b :class="total.net < 0 ? 'down' : 'up'">{{ net[0] }}<small>.{{ net[1] }}</small></b>
-        <p>{{ rs(total.gross, 2, true) }} gross, less {{ rs(total.charges) }} in charges</p>
-        <p class="dim">{{ total.wins }} won, {{ total.losses }} lost</p>
+      <div class="hero">
+        <div class="tot">
+          <span>Net P&amp;L {{ journal.year }}</span>
+          <b :class="total.net < 0 ? 'down' : 'up'">{{ net[0] }}<small>.{{ net[1] }}</small></b>
+          <p>{{ rs(total.gross, 2, true) }} gross, less {{ rs(total.charges) }} in charges</p>
+          <p class="dim">{{ total.wins }} won, {{ total.losses }} lost</p>
+        </div>
+        <div v-if="journal.running.length" class="positions">
+          <RouterLink v-for="t in journal.running" :key="t.id" class="position" :to="{ name: 'trade', params: { id: t.id } }">
+            <span class="open">Open position</span>
+            <span class="contract">Nifty {{ t.strike }} <OptionTag :type="t.option_type" /></span>
+            <span>Since {{ clock(t.entry_time) }}, {{ t.lot_size }} qty{{ t.live_trade ? '' : ', paper' }}</span>
+            <span class="dim sm">Not in the total until it closes</span>
+          </RouterLink>
+        </div>
       </div>
       <PnlChart :trades="journal.yearTrades" :label="`Running net P&L for ${journal.year}`" />
     </template>

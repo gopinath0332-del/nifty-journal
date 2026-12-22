@@ -54,7 +54,7 @@ const closed = computed(() => trades.value.filter(isClosed))
           <span class="num dim">{{ clock(t.entry_time) }} to {{ clock(t.exit_time) || (isRunning(t) ? 'now' : '?') }}</span>
           <span class="dim">{{ t.exit_reason || (isRunning(t) ? 'Still open' : 'Not recorded') }}</span>
           <span class="num r" :class="pnlPercent(t) == null ? 'dim' : t.pnl < 0 ? 'down' : 'up'">{{ pnlPercent(t) == null ? '–' : percent(pnlPercent(t)) }}</span>
-          <span><PnlText v-if="isClosed(t)" :value="t.pnl" /><span v-else-if="isRunning(t)" class="dim">Open</span><span v-else class="warn">No exit</span></span>
+          <span><PnlText v-if="isClosed(t)" :value="t.pnl" /><span v-else-if="isRunning(t)" class="open">Open</span><span v-else class="warn">No exit</span></span>
         </RouterLink>
       </template>
       <p v-else-if="!journal.yearTrades.length">No trades yet. They appear here as soon as the engine records one.</p>

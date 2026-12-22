@@ -2,7 +2,7 @@
 
 A private journal for Nifty options trades. It reads the trades that nifty-strike-engine saves in the Firestore collection `nifty`, shows how they performed, and lets you correct them.
 
-- **Overview**: net P&L, its curve, and a month-by-month table
+- **Overview**: net P&L, any position still open, its curve, and a month-by-month table
 - **Calendar**: P&L per day; click a day to open its trade
 - **Trades**: the list, with filters; each trade can be edited and have a note, and a trade the engine missed can be added by hand
 - **Analysis**: monthly curve, drawdown, Sharpe, streaks, strategies, charges and slippage

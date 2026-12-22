@@ -52,7 +52,7 @@ const plot = computed(() => {
   let lastLabel = Infinity
   for (const p of [...points].reverse()) {
     const { trade } = p
-    p.color = !isClosed(trade) ? 'dot' : trade.pnl < 0 ? 'downf' : 'upf'
+    p.color = isRunning(trade) ? 'accent' : !isClosed(trade) ? 'dot' : trade.pnl < 0 ? 'downf' : 'upf'
     p.valueText = isClosed(trade) ? rs(trade.pnl, 0, true) : openLabel(trade)
     p.valueY = trade.pnl < 0 ? p.y + 28 : p.y - 18
     p.labelX = Math.max(p.x, 22)
@@ -107,6 +107,6 @@ const tip = computed(() => {
     <div v-if="tip" class="tip" :style="tip.style">{{ tip.text }}</div>
   </div>
   <p v-if="trades.some(isClosed) && trades.length <= MANY" class="dim sm">
-    Each dot is a trade.<template v-if="!trades.every(isClosed)"> Yellow means no exit yet, so the line stays flat there.</template>
+    Each dot is a trade.<template v-if="trades.some((t) => isRunning(t))"> Blue is still open.</template><template v-if="trades.some((t) => !isClosed(t) && !isRunning(t))"> Yellow has no exit recorded.</template><template v-if="!trades.every(isClosed)"> The line stays flat there.</template>
   </p>
 </template>

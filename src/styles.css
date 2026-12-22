@@ -46,9 +46,16 @@ h2 { font-size:20px; line-height:1.3; font-weight:600 }
 .sm { font-size:14px }
 .bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px }
 .bar h2,.bar h1 { flex:1 1 auto }
-.hero { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:24px 40px }
+.hero { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:24px 40px }
 .tot b { display:block; font-size:76px; line-height:1.1; font-weight:600; letter-spacing:-.03em; white-space:nowrap }
 .tot small { font-size:.45em; letter-spacing:0 }
+.open { display:inline-flex; align-items:center; gap:8px; justify-self:start; background:var(--accent); color:var(--on); border-radius:14px; padding:2px 12px; font-size:14px; font-weight:500 }
+.positions { display:grid; gap:12px; flex:0 1 320px }
+.position { display:grid; gap:4px; background:var(--card); border-radius:24px; padding:20px 24px }
+.position:hover { background:var(--raised) }
+.position .open { margin-bottom:6px }
+.position .open::before { content:''; width:8px; height:8px; border-radius:50%; background:currentColor }
+.position .contract { font-size:24px; line-height:1.3; font-weight:600 }
 .fix { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; background:var(--sun)!important; padding:18px 18px 18px 28px!important }
 .fix p { flex:1 1 280px }
 .sum { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 22px }
@@ -159,6 +166,10 @@ textarea { width:100%; min-height:96px; background:var(--bg); border:1px solid v
   .toast { bottom:92px }
 }
 @media (prefers-reduced-motion:no-preference) {
+  .position .open::before { animation:pulse 2s ease-in-out infinite }
+  @keyframes pulse {
+    50% { opacity:.35 }
+  }
   .toast { animation:up .2s ease-out }
   @keyframes up {
     from { transform:translate(-50%,12px) }
